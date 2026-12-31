@@ -72,7 +72,17 @@ async function handleUpload(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
-    if (url.pathname.startsWith('/api/upload-image')) return handleUpload(request, env)
+    if (url.pathname === '/api/upload-image') return handleUpload(request, env)
     return env.ASSETS.fetch(request)
+  },
+
+  async scheduled(event, env, ctx) {
+    const res = await fetch(env.SUPABASE_URL + '/storage/v1/bucket', {
+      headers: {
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY,
+      },
+    })
+    console.log('keepalive', res.status)
   },
 }

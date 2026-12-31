@@ -10,3 +10,6 @@ binding = "ASSETS"
 SUPABASE_URL = "https://icqkolpqyexqfmsdonqb.supabase.co"
 FIREBASE_PROJECT_ID = "marwan-engineering-office"
 ADMIN_UIDS="tnmGO6H0qjXBwRmUEqt4NSAHKay2,26pM5QepmfgKkkRWeeQtnwQ4WMD2"
+
+[triggers]
+crons = ["0 6 * * *"]
