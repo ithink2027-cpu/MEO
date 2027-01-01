@@ -779,3 +779,25 @@
     padding: 18px 0;
   }
 }
+
+/* Project details */
+.detail-article { max-width: 900px; margin: 0 auto; color: #334155; }
+.detail-cover { width: 100%; height: clamp(240px, 55vw, 500px); object-fit: cover; border-radius: 18px; }
+.detail-article h2 { font-size: clamp(1.8rem, 5vw, 2.6rem); margin: 22px 0 8px; }
+.detail-address { display: inline-block; color: #334155; margin-bottom: 14px; }
+a.detail-address { text-decoration: underline; text-decoration-color: #C9A227; text-underline-offset: 4px; }
+.detail-description { line-height: 1.8; white-space: pre-line; margin-bottom: 28px; }
+.detail-section { margin-bottom: 32px; }
+.detail-section h3 { margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid #C9A227; }
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.detail-grid.plans { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.detail-grid-item { padding: 0; border: 1px solid rgba(51, 65, 85, 0.12); border-radius: 12px; overflow: hidden; background: white; cursor: pointer; }
+.detail-grid-item img { display: block; width: 100%; height: 140px; object-fit: cover; }
+.detail-grid.plans img { height: 220px; object-fit: contain; }
+.add-project-modal { max-height: 90vh; overflow-y: auto; }
+
+/* Long text without spaces */
+.detail-article, .project-body, .breadcrumbs { overflow-wrap: anywhere; }
+.project-card { min-width: 0; }
+.project-body p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.maps-btn { text-align: center; text-decoration: none; }

@@ -76,7 +76,13 @@ const defaultProjectForm = {
   description: '',
   coverImage: '',
   subImages: [],
+  plans: [],
+  address: '',
+  mapUrl: '',
 }
+
+const isSafeUrl = (url) => /^https:\/\//i.test(url || '')
+const cleanList = (list) => (Array.isArray(list) ? list.filter((url) => typeof url === 'string' && url.trim()) : [])
 
 const sanitizeProjectData = (data = {}) => {
   const title = typeof data.title === 'string' ? data.title.trim() : ''
@@ -97,6 +103,9 @@ const sanitizeProjectData = (data = {}) => {
     description,
     coverImage,
     subImages,
+    plans: cleanList(data.plans),
+    address: typeof data.address === 'string' ? data.address.trim() : '',
+    mapUrl: typeof data.mapUrl === 'string' ? data.mapUrl.trim() : '',
   }
 }
 
@@ -230,12 +239,17 @@ const copy = {
     deleteButton: 'Delete',
     uploadLabel: 'Upload project cover image',
     uploadGalleryLabel: 'Upload gallery images',
-    projectTitle: 'Project title',
+    projectTitle: 'Project name',
     projectDescription: 'Description',
     saveProject: 'Save Project',
     saveChanges: 'Save Changes',
     editProject: 'Edit Project',
     addProjectTitle: 'Add Project',
+    photosTitle: 'Project photos',
+    plansTitle: 'Drawings',
+    uploadPlansLabel: 'Upload drawings',
+    addressLabel: 'Address (optional)',
+    mapLabel: 'Google Maps link (optional)',
     projectTabHome: 'Home',
     projectTabProjects: 'Projects',
   },
@@ -277,12 +291,17 @@ const copy = {
     deleteButton: 'حذف',
     uploadLabel: 'تحميل صورة الغلاف',
     uploadGalleryLabel: 'تحميل صور المعرض',
-    projectTitle: 'عنوان المشروع',
+    projectTitle: 'اسم المشروع',
     projectDescription: 'الوصف',
     saveProject: 'حفظ المشروع',
     saveChanges: 'حفظ التغييرات',
     editProject: 'تعديل المشروع',
     addProjectTitle: 'إضافة مشروع',
+    photosTitle: 'صور المشروع',
+    plansTitle: 'المخططات',
+    uploadPlansLabel: 'تحميل المخططات',
+    addressLabel: 'العنوان (اختياري)',
+    mapLabel: 'رابط خرائط Google (اختياري)',
     projectTabHome: 'الرئيسية',
     projectTabProjects: 'المشاريع',
   },
@@ -516,37 +535,44 @@ function ProjectListPage({
 
 function ProjectDetailPage({ project, admin, language, onNavigateHome, onNavigateProjects, onOpenLogin, onLogout, onOpenWhatsApp, onToggleLanguage }) {
   const text = copy[language]
-  const [lightboxIndex, setLightboxIndex] = useState(null)
-
-  if (!project) {
-    return null
-  }
-
-  const galleryImages = Array.isArray(project.subImages) ? project.subImages.filter(Boolean) : []
-  const coverImage = project.coverImage || project.image || project.imageUrl || galleryImages[0] || ''
+  const [lightbox, setLightbox] = useState(null)
 
   useEffect(() => {
-    if (lightboxIndex === null || !galleryImages.length) {
-      return undefined
-    }
+    if (!lightbox) return undefined
 
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setLightboxIndex(null)
-      }
-
-      if (event.key === 'ArrowRight') {
-        setLightboxIndex((current) => (current + 1) % galleryImages.length)
-      }
-
-      if (event.key === 'ArrowLeft') {
-        setLightboxIndex((current) => (current - 1 + galleryImages.length) % galleryImages.length)
+      if (event.key === 'Escape') setLightbox(null)
+      const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+      if (step) {
+        setLightbox((current) => ({ ...current, index: (current.index + step + current.images.length) % current.images.length }))
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [galleryImages, lightboxIndex])
+  }, [lightbox])
+
+  if (!project) {
+    return null
+  }
+
+  const photos = cleanList(project.subImages)
+  const plans = cleanList(project.plans)
+  const coverImage = project.coverImage || project.image || project.imageUrl || photos[0] || ''
+  const move = (step) => setLightbox((current) => ({ ...current, index: (current.index + step + current.images.length) % current.images.length }))
+
+  const renderSection = (title, images, type) => images.length ? (
+    <section className="detail-section">
+      <h3>{title}</h3>
+      <div className={`detail-grid ${type}`}>
+        {images.map((image, index) => (
+          <button key={image} type="button" className="detail-grid-item" onClick={() => setLightbox({ images, index })} aria-label={`${title} ${index + 1}`}>
+            <img src={image} alt={`${project.title} ${title} ${index + 1}`} loading="lazy" />
+          </button>
+        ))}
+      </div>
+    </section>
+  ) : null
 
   return (
     <div className={`page-shell detail-page ${language === 'ar' ? 'lang-ar' : ''}`}>
@@ -563,55 +589,34 @@ function ProjectDetailPage({ project, admin, language, onNavigateHome, onNavigat
 
       <main className={`detail-content container ${language === 'ar' ? 'lang-ar' : ''}`}>
         <div className="breadcrumbs">{text.navHome} / {text.navProjects} / {project.title}</div>
-        <div className="detail-layout">
-          <div className="detail-image-block">
-            <img src={coverImage} alt={project.title} />
-            {galleryImages.length > 1 ? (
-              <div className="detail-gallery">
-                {galleryImages.slice(0, 4).map((image, index) => (
-                  <button
-                    key={`${project.id}-detail-${index}`}
-                    type="button"
-                    className="detail-gallery-item"
-                    onClick={() => setLightboxIndex(index)}
-                    aria-label={`Open ${project.title} gallery ${index + 1}`}
-                  >
-                    <img src={image} alt={`${project.title} detail ${index + 1}`} />
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
-          <div className="detail-copy">
-            <p className="eyebrow">{text.detailPrefix}</p>
-            <h2>{project.title}</h2>
-            <p>{project.description}</p>
-            <button type="button" className="primary-btn" onClick={onOpenWhatsApp}>{text.detailButton}</button>
-          </div>
-        </div>
+        <article className="detail-article" dir={language === 'ar' ? 'rtl' : 'ltr'}>
+          <img className="detail-cover" src={coverImage} alt={project.title} />
+          <h2>{project.title}</h2>
+          {isSafeUrl(project.mapUrl) ? (
+            <a className="detail-address" href={project.mapUrl} target="_blank" rel="noopener noreferrer">
+              📍 {project.address || (language === 'ar' ? 'الموقع على الخريطة' : 'View on map')}
+            </a>
+          ) : project.address ? (
+            <span className="detail-address">📍 {project.address}</span>
+          ) : null}
+          <p className="detail-description">{project.description}</p>
+          {renderSection(text.photosTitle, photos, 'photos')}
+          {renderSection(text.plansTitle, plans, 'plans')}
+          <button type="button" className="primary-btn" onClick={onOpenWhatsApp}>{text.detailButton}</button>
+        </article>
       </main>
 
-      {lightboxIndex !== null && galleryImages.length ? (
-        <div className="modal-overlay lightbox-overlay" role="dialog" aria-modal="true" onClick={() => setLightboxIndex(null)}>
+      {lightbox ? (
+        <div className="modal-overlay lightbox-overlay" role="dialog" aria-modal="true" onClick={() => setLightbox(null)}>
           <div className="lightbox-modal" onClick={(event) => event.stopPropagation()}>
-            <button type="button" className="lightbox-close" aria-label="Close lightbox" onClick={() => setLightboxIndex(null)}>×</button>
-            <button
-              type="button"
-              className="lightbox-nav lightbox-prev"
-              aria-label="Previous image"
-              onClick={() => setLightboxIndex((current) => (current - 1 + galleryImages.length) % galleryImages.length)}
-            >
-              ‹
-            </button>
-            <img className="lightbox-image" src={galleryImages[lightboxIndex]} alt={`${project.title} view ${lightboxIndex + 1}`} />
-            <button
-              type="button"
-              className="lightbox-nav lightbox-next"
-              aria-label="Next image"
-              onClick={() => setLightboxIndex((current) => (current + 1) % galleryImages.length)}
-            >
-              ›
-            </button>
+            <button type="button" className="lightbox-close" aria-label="Close lightbox" onClick={() => setLightbox(null)}>×</button>
+            {lightbox.images.length > 1 ? (
+              <button type="button" className="lightbox-nav lightbox-prev" aria-label="Previous image" onClick={() => move(-1)}>‹</button>
+            ) : null}
+            <img className="lightbox-image" src={lightbox.images[lightbox.index]} alt={`${project.title} ${lightbox.index + 1}`} />
+            {lightbox.images.length > 1 ? (
+              <button type="button" className="lightbox-nav lightbox-next" aria-label="Next image" onClick={() => move(1)}>›</button>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -636,11 +641,11 @@ function LoginModal({ open, onClose, onSubmit, language }) {
         <form className="modal-form" onSubmit={onSubmit}>
           <label>
             <span>{text.emailLabel}</span>
-            <input type="email" name="email" placeholder="admin@marwanengineering.com" defaultValue="admin@marwanengineering.com" />
+            <input type="email" name="email" placeholder="email" autoComplete="username" />
           </label>
           <label>
             <span>{text.passwordLabel}</span>
-            <input type="password" name="password" placeholder="••••••••" defaultValue="admin123" />
+            <input type="password" name="password" placeholder="••••••••" autoComplete="current-password" />
           </label>
           <label className="checkbox-row">
             <input type="checkbox" defaultChecked />
@@ -654,7 +659,7 @@ function LoginModal({ open, onClose, onSubmit, language }) {
   )
 }
 
-function AddProjectModal({ open, value, onClose, onChange, onSubmit, onImageUpload, onGalleryUpload, onRemoveGalleryImage, language, uploadingImage }) {
+function AddProjectModal({ open, value, onClose, onChange, onSubmit, onImageUpload, onGalleryUpload, onRemoveGalleryImage, onPlansUpload, language, uploadingImage }) {
   if (!open) return null
 
   const text = copy[language]
@@ -664,7 +669,16 @@ function AddProjectModal({ open, value, onClose, onChange, onSubmit, onImageUplo
       <div className="modal-card add-project-modal">
         <button type="button" className="modal-close" aria-label="Close add project modal" onClick={onClose}>×</button>
         <h3>{value.id ? text.editProject : text.addProjectTitle}</h3>
-        <div className="image-upload-wrap">
+        <form className="modal-form" onSubmit={onSubmit}>
+          <label>
+            <span>{text.projectTitle}</span>
+            <input
+              type="text"
+              value={value.title}
+              placeholder={text.projectTitle}
+              onChange={(event) => onChange({ ...value, title: event.target.value })}
+            />
+          </label>
           <label className="upload-box">
             <span>{uploadingImage ? 'Uploading image...' : text.uploadLabel}</span>
             <input
@@ -680,7 +694,15 @@ function AddProjectModal({ open, value, onClose, onChange, onSubmit, onImageUplo
             />
           </label>
           {value.coverImage ? <img className="preview-image" src={value.coverImage} alt="Project preview" /> : null}
-
+          <label>
+            <span>{text.projectDescription}</span>
+            <textarea
+              rows="4"
+              value={value.description}
+              placeholder={text.projectDescription}
+              onChange={(event) => onChange({ ...value, description: event.target.value })}
+            />
+          </label>
           <label className="upload-box">
             <span>{uploadingImage ? 'Uploading gallery...' : text.uploadGalleryLabel}</span>
             <input
@@ -722,28 +744,50 @@ function AddProjectModal({ open, value, onClose, onChange, onSubmit, onImageUplo
               </button>
             </>
           ) : null}
-        </div>
-
-        <form className="modal-form" onSubmit={onSubmit}>
-          <label>
-            <span>{text.projectTitle}</span>
+          <label className="upload-box">
+            <span>{uploadingImage ? 'Uploading...' : text.uploadPlansLabel}</span>
             <input
-              type="text"
-              value={value.title}
-              placeholder={text.projectTitle}
-              onChange={(event) => onChange({ ...value, title: event.target.value })}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              disabled={uploadingImage}
+              onChange={(event) => {
+                const files = Array.from(event.target.files || [])
+                if (!files.length) return
+                onPlansUpload(files)
+                event.target.value = ''
+              }}
             />
           </label>
+          {value.plans?.length ? (
+            <div className="gallery-preview">
+              {value.plans.map((image, index) => (
+                <div key={image} className="gallery-preview-item">
+                  <img className="preview-image small" src={image} alt={`Drawing ${index + 1}`} />
+                  <button
+                    type="button"
+                    className="gallery-remove-btn"
+                    aria-label={`Remove drawing ${index + 1}`}
+                    onClick={() => onChange({ ...value, plans: value.plans.filter((url) => url !== image) })}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : null}
           <label>
-            <span>{text.projectDescription}</span>
-            <textarea
-              rows="4"
-              value={value.description}
-              placeholder={text.projectDescription}
-              onChange={(event) => onChange({ ...value, description: event.target.value })}
-            />
+            <span>{text.addressLabel}</span>
+            <input type="text" value={value.address} onChange={(event) => onChange({ ...value, address: event.target.value })} />
           </label>
-          <button type="submit" className="primary-btn full-width">{value.id ? text.saveChanges : text.saveProject}</button>
+          <a className="secondary-btn small maps-btn" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">
+            {language === 'ar' ? '📍 فتح خرائط Google لتحديد الموقع' : '📍 Open Google Maps to pick the location'}
+          </a>
+          <label>
+            <span>{text.mapLabel}</span>
+            <input type="url" dir="ltr" value={value.mapUrl} placeholder="https://maps.app.goo.gl/..." onChange={(event) => onChange({ ...value, mapUrl: event.target.value })} />
+          </label>
+          <button type="submit" disabled={uploadingImage} className="primary-btn full-width">{value.id ? text.saveChanges : text.saveProject}</button>
         </form>
       </div>
     </div>
@@ -858,6 +902,9 @@ function App() {
       description: sanitized.description,
       coverImage: sanitized.coverImage,
       subImages: sanitized.subImages,
+      plans: sanitized.plans,
+      address: sanitized.address,
+      mapUrl: sanitized.mapUrl,
     })
     setProjectModalOpen(true)
   }
@@ -887,7 +934,7 @@ function App() {
     }
   }
 
-  const handleGalleryUpload = async (files) => {
+  const handleGalleryUpload = async (files, field = 'subImages') => {
     if (!files?.length) return
 
     setUploadingImage(true)
@@ -908,7 +955,7 @@ function App() {
 
       setProjectForm((current) => ({
         ...current,
-        subImages: [...(current.subImages || []), ...uploadedUrls],
+        [field]: [...(current[field] || []), ...uploadedUrls],
       }))
     } catch (error) {
       console.error('Failed to upload project gallery images:', error)
@@ -944,6 +991,14 @@ function App() {
 
     if (!title || !description) return
 
+    const address = (projectForm.address || '').trim()
+    const mapUrl = (projectForm.mapUrl || '').trim()
+
+    if (mapUrl && !isSafeUrl(mapUrl)) {
+      window.alert('The map link must start with https://')
+      return
+    }
+
     const coverImage = projectForm.coverImage || 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=80'
     const subImages = Array.isArray(projectForm.subImages)
       ? projectForm.subImages.filter((url) => typeof url === 'string' && url.trim())
@@ -955,6 +1010,9 @@ function App() {
         description,
         coverImage,
         subImages,
+        plans: cleanList(projectForm.plans),
+        address,
+        mapUrl,
       }
 
       if (editingProjectId) {
@@ -1049,7 +1107,8 @@ function App() {
         onChange={setProjectForm}
         onSubmit={handleSaveProject}
         onImageUpload={handleImageUpload}
-        onGalleryUpload={handleGalleryUpload}
+        onGalleryUpload={(files) => handleGalleryUpload(files)}
+        onPlansUpload={(files) => handleGalleryUpload(files, 'plans')}
         onRemoveGalleryImage={(index) => setProjectForm((current) => ({
           ...current,
           subImages: (current.subImages || []).filter((_, imageIndex) => imageIndex !== index),
