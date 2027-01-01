@@ -216,9 +216,9 @@ const copy = {
     whatWeDo: 'What we do',
     expertiseTitle: 'Comprehensive construction expertise',
     serviceDescriptions: [
-      'Thoughtful planning, precise execution, and responsible delivery from concept to completion.',
-      'Thoughtful planning, precise execution, and responsible delivery from concept to completion.',
-      'Thoughtful planning, precise execution, and responsible delivery from concept to completion.',
+      'Safe, efficient structures designed with precise calculations and clear drawings.',
+      'Careful coordination of time, cost, and quality from the first idea to handover.',
+      'On-site follow-up to make sure the work matches the drawings and safety standards.',
     ],
     portfolio: 'Portfolio',
     selectedProjects: 'Selected projects',
@@ -262,7 +262,7 @@ const copy = {
     whatsappContact: 'تواصل عبر واتساب',
     heroEyebrow: 'هندسة برؤية',
     heroTitle: 'نبني مساحات ترفع مستوى الحياة اليومية.',
-    heroLead: 'نصمم بيئات resilient وهادفة للمنازل، الأعمال، والبنية التحتية العامة.',
+    heroLead: 'نصمم مساحات متينة وهادفة للمنازل والأعمال والبنية التحتية العامة.',
     heroPrimary: 'عرض المشاريع',
     heroSecondary: 'تواصل معنا',
     whatWeDo: 'ماذا نقدم',
@@ -305,6 +305,32 @@ const copy = {
     projectTabHome: 'الرئيسية',
     projectTabProjects: 'المشاريع',
   },
+}
+
+// Shrinks large images in the browser before upload
+async function compressImage(file, maxSide) {
+  try {
+    const bitmap = await createImageBitmap(file)
+    const ratio = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(bitmap.width * ratio)
+    canvas.height = Math.round(bitmap.height * ratio)
+    const context = canvas.getContext('2d')
+    context.fillStyle = '#fff'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    bitmap.close()
+
+    const toBlob = (type) => new Promise((resolve) => canvas.toBlob(resolve, type, 0.85))
+    let blob = await toBlob('image/webp')
+    if (!blob || blob.type !== 'image/webp') blob = await toBlob('image/jpeg')
+    if (!blob || blob.size >= file.size) return file
+
+    const extension = blob.type === 'image/webp' ? 'webp' : 'jpg'
+    return new File([blob], `${file.name.replace(/\.[^.]+$/, '')}.${extension}`, { type: blob.type })
+  } catch {
+    return file
+  }
 }
 
 function Header({ admin, activePage, language, onHome, onProjects, onOpenLogin, onLogout, onToggleLanguage }) {
@@ -373,7 +399,7 @@ function Footer({ language }) {
   return (
     <footer className="footer">
       <div className="container footer-row">
-        <div>© 2026 {text.footerLabel}</div>
+        <div>© {new Date().getFullYear()} {text.footerLabel}</div>
         <a
           href="https://wa.me/963938990054"
           target="_blank"
@@ -500,7 +526,7 @@ function ProjectListPage({
 
             return (
               <article className="project-card" key={project.id}>
-                <img src={coverImage} alt={project.title} />
+                <img src={coverImage} alt={project.title} loading="lazy" />
                 {admin ? (
                   <div className="admin-actions">
                     <button type="button" aria-label={`Edit ${project.title}`} onClick={() => onOpenEditProject(project)}>✎</button>
@@ -510,7 +536,7 @@ function ProjectListPage({
                 {galleryImages.length ? (
                   <div className="project-gallery">
                     {galleryImages.slice(0, 3).map((image, index) => (
-                      <img key={`${project.id}-sub-${index}`} src={image} alt={`${project.title} gallery ${index + 1}`} />
+                      <img key={`${project.id}-sub-${index}`} src={image} alt={`${project.title} gallery ${index + 1}`} loading="lazy" />
                     ))}
                   </div>
                 ) : null}
@@ -921,7 +947,7 @@ function App() {
     setUploadingImage(true)
 
     try {
-      const publicUrl = await uploadProjectImage(file)
+      const publicUrl = await uploadProjectImage(await compressImage(file, 1600))
       setProjectForm((current) => ({
         ...current,
         coverImage: publicUrl || current.coverImage,
@@ -943,7 +969,7 @@ function App() {
       const uploadedUrls = []
 
       for (const file of files) {
-        const publicUrl = await uploadProjectImage(file)
+        const publicUrl = await uploadProjectImage(await compressImage(file, field === 'plans' ? 2800 : 1600))
         if (publicUrl) {
           uploadedUrls.push(publicUrl)
         }

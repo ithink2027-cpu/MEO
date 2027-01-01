@@ -801,3 +801,32 @@ a.detail-address { text-decoration: underline; text-decoration-color: #C9A227; t
 .project-card { min-width: 0; }
 .project-body p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .maps-btn { text-align: center; text-decoration: none; }
+
+/* Motion: only for people who have not asked to reduce it */
+@media (prefers-reduced-motion: no-preference) {
+  main { animation: rise 0.5s ease-out backwards; }
+  .modal-overlay { animation: fade 0.25s ease-out; }
+  .modal-card, .lightbox-image { animation: pop 0.3s ease-out backwards; }
+
+  .project-card, .service-item, .detail-grid-item {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  .detail-grid-item img { transition: scale 0.4s ease; }
+  .detail-grid.photos .detail-grid-item:hover img { scale: 1.06; }
+  .project-card:hover, .service-item:hover { transform: translateY(-5px); box-shadow: 0 18px 36px rgba(51, 65, 85, 0.16); }
+  .detail-grid-item:active { transform: scale(0.97); }
+
+  /* Reveal while scrolling, in browsers that support it */
+  @supports (animation-timeline: view()) {
+    .project-card, .service-item, .detail-section {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; scale: 0.95; } }
+@keyframes reveal { from { opacity: 0; translate: 0 28px; } to { opacity: 1; translate: 0 0; } }
