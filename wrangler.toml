@@ -13,3 +13,7 @@ ADMIN_UIDS="tnmGO6H0qjXBwRmUEqt4NSAHKay2,h4ntPgQB5LXVhfNrMoXoBkHrXlt1"
 
 [triggers]
 crons = ["0 6 * * *"]
+
+[observability.logs]
+enabled = false
+invocation_logs = true
