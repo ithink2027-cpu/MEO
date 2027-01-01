@@ -816,17 +816,31 @@ a.detail-address { text-decoration: underline; text-decoration-color: #C9A227; t
   .project-card:hover, .service-item:hover { transform: translateY(-5px); box-shadow: 0 18px 36px rgba(51, 65, 85, 0.16); }
   .detail-grid-item:active { transform: scale(0.97); }
 
-  /* Reveal while scrolling, in browsers that support it */
-  @supports (animation-timeline: view()) {
-    .project-card, .service-item, .detail-section {
-      animation: reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 35%;
-    }
-  }
+  /* Reveal while scrolling */
+  .will-reveal { opacity: 0; }
+  .revealed { animation: reveal 0.7s ease-out backwards; }
 }
 
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; scale: 0.95; } }
 @keyframes reveal { from { opacity: 0; translate: 0 28px; } to { opacity: 1; translate: 0 0; } }
+
+/* Soft background so white cards and drawings stand out */
+body, .page-shell, .detail-page { background: #e6ebf1; }
+.detail-grid.plans .detail-grid-item {
+  position: relative;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid rgba(51, 65, 85, 0.22);
+  box-shadow: 0 8px 20px rgba(51, 65, 85, 0.14);
+}
+.detail-grid.plans .detail-grid-item::after {
+  content: '🔍';
+  position: absolute;
+  bottom: 8px;
+  inset-inline-end: 8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(51, 65, 85, 0.85);
+}

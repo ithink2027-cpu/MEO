@@ -210,7 +210,7 @@ const copy = {
     whatsappContact: 'WhatsApp Contact',
     heroEyebrow: 'Engineering with vision',
     heroTitle: 'Building spaces that elevate everyday life.',
-    heroLead: 'We design resilient, purposeful environments for homes, businesses, and public infrastructure.',
+    heroLead: 'We design durable, purposeful spaces for homes, businesses, and public infrastructure.',
     heroPrimary: 'View Projects',
     heroSecondary: 'Talk to Us',
     whatWeDo: 'What we do',
@@ -463,7 +463,6 @@ function HomePage({ language, onNavigateHome, onNavigateProjects, onOpenWhatsApp
           <div className="service-grid">
             {servicesByLanguage.map((service, index) => (
               <article className="service-item" key={service}>
-                <div className="service-icon">{index + 1}</div>
                 <h3>{service}</h3>
                 <p>{text.serviceDescriptions[index] || text.serviceDescriptions[0]}</p>
               </article>
@@ -885,6 +884,28 @@ function App() {
 
     return () => unsubscribe()
   }, [])
+
+  // Reveal blocks one by one as the visitor scrolls down
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.filter((entry) => entry.isIntersecting).forEach((entry, order) => {
+        entry.target.style.animationDelay = `${order * 0.15}s`
+        entry.target.classList.remove('will-reveal')
+        entry.target.classList.add('revealed')
+        observer.unobserve(entry.target)
+      })
+    }, { threshold: 0.15 })
+
+    document.querySelectorAll('.section-head, .service-item, .project-card, .detail-section').forEach((element) => {
+      if (element.classList.contains('revealed')) return
+      element.classList.add('will-reveal')
+      observer.observe(element)
+    })
+
+    return () => observer.disconnect()
+  }, [view, projects, language])
 
   const openWhatsApp = () => {
     window.open('https://wa.me/963938990054', '_blank', 'noopener,noreferrer')
